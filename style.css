@@ -1,0 +1,1255 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap");
+
+@property --hm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --u {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --ho {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --oa {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --m1 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --s1 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@counter-style sign {
+  system: fixed 0;
+  symbols: "−" "+";
+}
+/* Quarter hours after the sign: nothing for a whole hour. */
+@counter-style quarter {
+  system: fixed 0;
+  symbols: "\200b" ":15" ":30" ":45";
+}
+
+/* ---- Time ---- */
+.m {
+  --zone: state("Europe/London", persist("meridian-zone"));
+  --place: state("London", persist("meridian-place"));
+  --shift: state(0);
+  --home: state(0);
+  --t0: state(time());
+  --now: live(time(), 1s);
+  --then: timezone(--now + --shift * 60000ms, "UTC");
+  --here: timezone(--then, --zone);
+
+  --note: state(false);
+  --raw: state("");
+  --q: state("");
+  --typed: length(--raw);
+
+  --run: state(false);
+  --from: state(time());
+  --acc: state(0);
+  --el: state(0);
+
+  /* Minutes since UTC midnight on the day the page opened, never wrapping, so no hand ever runs backwards at midnight. */
+  --u: calc(
+    mod(var(--t0), 86400000) / 60000 + (var(--now, var(--t0)) - var(--t0)) /
+      60000 + var(--shift)
+  );
+  --ho: calc(mod(var(--home) + 660, 1440) - 660);
+  --hm: calc(var(--u) + var(--ho));
+  /* The easing is on the elements' rotate, not on --hm: a transition on an inherited number restyles the whole page each frame. */
+  --swing: rotate 0.55s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.m:on(every(1s, 20ms)) {
+  --home: set(
+    format(--here, "H") * 60 + format(--here, "m") - format(--then, "H") * 60 -
+      format(--then, "m")
+  );
+}
+
+/* One set of rules, every city, twice: its name on the ring and its row in the list. */
+.c {
+  --tz: state(attr(data-tz, ""));
+  --name: state(attr(data-name, ""));
+  --find: state(attr(data-find, ""));
+  --l: timezone(--then, --tz);
+  --off: state(0);
+  --oa: calc(mod(var(--off) + 660, 1440) - 660);
+}
+.c:on(every(1s, 20ms)) {
+  --off: set(
+    format(--l, "H") * 60 + format(--l, "m") - format(--then, "H") * 60 -
+      format(--then, "m")
+  );
+}
+.c:on(click|keydown(Enter)|keydown(Space), prevent()) {
+  --zone: set(var(--tz));
+  --place: set(var(--name));
+  --home: set(var(--off));
+  --note: set(true);
+}
+.m:when(--note):on(after(2.5s)) {
+  --note: set(false);
+}
+
+/* Reading it. */
+.place {
+  text: var(--place);
+}
+.big {
+  text: format(--here, "HH:mm:ss");
+}
+.long {
+  text: format(--here, "EEEE d MMMM yyyy");
+}
+.window {
+  text: format(--here, "EEE d MMM");
+}
+.row {
+  --hour: format(--l, "H");
+}
+.row .time {
+  text: format(--l, "HH:mm");
+}
+.row .date {
+  text: format(--l, "EEE d MMMM");
+}
+.c:when(--tz == --zone) {
+  --attr-aria-checked: "true";
+}
+
+/* Setting another time: the slider and the crown share one state. */
+.slide {
+  bind: --shift;
+}
+.crown:on(drag(start)) {
+  --sh0: set(var(--shift));
+}
+.crown {
+  --sh0: state(0);
+}
+.crown:on(drag) {
+  --shift: set(clamp(-720, var(--sh0) - round(event(delta-y) / 1px, 5), 720));
+}
+.crown:on(keydown(ArrowUp), prevent()) {
+  --shift: set(min(720, var(--shift) + 15));
+}
+.crown:on(keydown(ArrowDown), prevent()) {
+  --shift: set(max(-720, var(--shift) - 15));
+}
+.back:on(click) {
+  --shift: set(0);
+}
+
+/* Stopwatch: the clock is the truth, so a hidden tab or a late timer costs nothing. */
+.m:when(not --run) .start:on(click) {
+  --run: set(true);
+  --from: set(time());
+}
+.m:when(--run) .start:on(click) {
+  --run: set(false);
+  --acc: set(var(--acc) + (time() - var(--from)) / 1ms);
+  --el: set(var(--acc) + (time() - var(--from)) / 1ms);
+}
+.m:when(--run):on(every(50ms)) {
+  --el: set(var(--acc) + (time() - var(--from)) / 1ms);
+}
+.m .reset:on(click) {
+  --run: set(false);
+  --acc: set(0);
+  --el: set(0);
+}
+
+/* Search: wait for a pause, then filter. */
+.q {
+  bind: --raw;
+}
+.q:on(input, debounce(140ms)) {
+  --q: set(lower(trim(event(value))));
+}
+.clear:on(click) {
+  --raw: set("");
+  --q: set("");
+}
+.q:on(keydown(Escape)) {
+  --raw: set("");
+  --q: set("");
+}
+.m:when(--typed > 0) .clear {
+  visibility: visible;
+}
+.row:when(not includes(--find, --q)) {
+  display: none;
+}
+.spoke:when(not includes(--find, --q)) .nm {
+  opacity: 0.22;
+}
+
+/* ---- Page ---- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+:root {
+  --paper: oklch(91% 0.018 85);
+  --ink: oklch(24% 0.02 265);
+  --soft: oklch(47% 0.02 265);
+  --line: oklch(24% 0.02 265 / 0.16);
+  --red: oklch(56% 0.19 32);
+  --steel: oklch(35% 0.11 262);
+  color-scheme: light;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 16px/1.35 Barlow,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.m {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 430px);
+  block-size: 100dvh;
+  overflow: hidden;
+}
+.stand {
+  --d: min(86dvh, 100vw - 520px);
+  --r: calc(var(--d) / 100);
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* ---- The watch ---- */
+.strap {
+  position: absolute;
+  inset: 0 auto;
+  inline-size: calc(var(--r) * 43);
+  background:
+    linear-gradient(
+      90deg,
+      oklch(0% 0 0 / 0.32),
+      transparent 8% 92%,
+      oklch(0% 0 0 / 0.32)
+    ),
+    oklch(30% 0.035 45);
+  box-shadow: 0 0 40px oklch(25% 0.03 60 / 0.35);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -4px calc(var(--r) * 2.4);
+    border-inline: 2px dashed oklch(82% 0.03 80 / 0.55);
+  }
+}
+.case {
+  position: relative;
+  inline-size: var(--d);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: drop-shadow(
+    0 calc(var(--r) * 2) calc(var(--r) * 2.4) oklch(20% 0.03 60 / 0.45)
+  );
+}
+.lug {
+  position: absolute;
+  inset: calc(var(--r) * -3.4) 22.5%;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inline-size: calc(var(--r) * 5.4);
+    border-radius: calc(var(--r) * 1.6);
+    background: linear-gradient(
+      90deg,
+      oklch(58% 0.006 250),
+      oklch(90% 0.004 250) 40%,
+      oklch(66% 0.006 250)
+    );
+  }
+  &::before {
+    inset-inline-start: 0;
+  }
+  &::after {
+    inset-inline-end: 0;
+  }
+}
+.bezel {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    oklch(92% 0.004 250),
+    oklch(58% 0.006 250) 12%,
+    oklch(88% 0.004 250) 26%,
+    oklch(62% 0.006 250) 42%,
+    oklch(95% 0.004 250) 56%,
+    oklch(56% 0.006 250) 72%,
+    oklch(86% 0.004 250) 86%,
+    oklch(92% 0.004 250)
+  );
+  box-shadow: inset 0 0 0 calc(var(--r) * 0.25) oklch(100% 0 0 / 0.35);
+}
+
+/* Crown and pushers. */
+.crown {
+  position: absolute;
+  inset: 50% auto auto 99%;
+  inline-size: calc(var(--r) * 5);
+  block-size: calc(var(--r) * 11);
+  translate: 0 -50%;
+  border: 0;
+  border-radius: calc(var(--r) * 0.8) calc(var(--r) * 1.3) calc(var(--r) * 1.3)
+    calc(var(--r) * 0.8);
+  background:
+    linear-gradient(90deg, oklch(0% 0 0 / 0.28), transparent 40%),
+    repeating-linear-gradient(
+      0deg,
+      oklch(84% 0.005 250) 0 2px,
+      oklch(50% 0.006 250) 2px 4px
+    );
+  touch-action: none;
+  cursor: ns-resize;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -14px -18px -14px 0;
+  }
+}
+.arm {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+}
+.a1 {
+  rotate: -36deg;
+}
+.a2 {
+  rotate: 36deg;
+}
+.push {
+  position: absolute;
+  left: calc(var(--r) * 49);
+  inline-size: calc(var(--r) * 4.6);
+  block-size: calc(var(--r) * 5);
+  translate: 0 -50%;
+  border: 0;
+  border-radius: calc(var(--r) * 0.5) calc(var(--r) * 1) calc(var(--r) * 1)
+    calc(var(--r) * 0.5);
+  background: linear-gradient(
+    0deg,
+    oklch(58% 0.006 250),
+    oklch(90% 0.004 250) 45%,
+    oklch(64% 0.006 250)
+  );
+  transition: translate 0.08s;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px -18px -12px 0;
+  }
+  &:active {
+    translate: calc(var(--r) * -1.5) -50%;
+  }
+}
+
+/* The ring of names. A name is rotated by its own measured offset, turned over on the left so it stays upright. */
+.cities {
+  position: absolute;
+  inset: calc(var(--r) * 3);
+  border-radius: 50%;
+  background: oklch(22% 0.035 265);
+  box-shadow: inset 0 0 calc(var(--r) * 1.4) oklch(0% 0 0 / 0.6);
+}
+.spoke {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+  rotate: calc(var(--oa) * 0.25deg);
+  transition: rotate 1.1s cubic-bezier(0.2, 0.9, 0.3, 1);
+  &::before {
+    content: "";
+    position: absolute;
+    inline-size: 1px;
+    block-size: calc(var(--r) * 1.1);
+    inset-block-start: calc(var(--r) * -37.1);
+    background: oklch(82% 0.03 85 / 0.65);
+  }
+}
+.nm {
+  --fl: clamp(0, (mod(var(--oa), 1440) - 720) * 9999, 1);
+  position: absolute;
+  inline-size: calc(var(--r) * 9.2);
+  inset-block-start: calc(var(--r) * -41.6);
+  translate: -50% -50%;
+  rotate: calc(-90deg + var(--fl) * 180deg);
+  text-align: center;
+  white-space: nowrap;
+  color: oklch(90% 0.02 85);
+  font:
+    500 calc(var(--r) * 1.72) / 1.2 "Barlow Condensed",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
+  &:hover {
+    color: white;
+  }
+}
+.spoke:when(--tz == --zone) .nm {
+  color: oklch(76% 0.15 45);
+  font-weight: 600;
+}
+.pointer {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+  rotate: calc(var(--ho) * 0.25deg);
+  transition: rotate 0.55s cubic-bezier(0.3, 1.3, 0.5, 1);
+  &::before {
+    content: "";
+    position: absolute;
+    inline-size: calc(var(--r) * 2);
+    block-size: calc(var(--r) * 1.5);
+    inset-block-start: calc(var(--r) * -38.6);
+    translate: -50% 0;
+    background: oklch(76% 0.15 45);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    z-index: 1;
+  }
+}
+
+/* The 24-hour disc: one turn a day, day and night painted on it. */
+.disc {
+  position: absolute;
+  inset: calc(var(--r) * 13.9);
+  border-radius: 50%;
+  rotate: calc(var(--u) * -0.25deg);
+  transition: var(--swing);
+  background: conic-gradient(
+    oklch(26% 0.06 268) 0 78deg,
+    oklch(70% 0.09 60) 92deg,
+    oklch(93% 0.03 90) 104deg 256deg,
+    oklch(70% 0.09 60) 268deg,
+    oklch(26% 0.06 268) 282deg
+  );
+  box-shadow: 0 0 0 1px oklch(0% 0 0 / 0.4);
+}
+.h {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  transform: rotate(calc(var(--i) * 15deg)) translateY(calc(var(--r) * -32.6));
+  color: var(--ink);
+  font:
+    600 calc(var(--r) * 1.9) / 1 "Barlow Condensed",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  &.dark {
+    color: oklch(90% 0.03 85);
+  }
+}
+
+/* The middle: enamel, a printed minute track, two small dials. */
+.face {
+  position: absolute;
+  inset: calc(var(--r) * 21.2);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      oklch(100% 0 0 / 0.05) 0 0.5deg,
+      oklch(0% 0 0 / 0.012) 0.5deg 1deg
+    ),
+    radial-gradient(circle at 42% 34%, oklch(97% 0.015 90), oklch(90% 0.025 85));
+  box-shadow:
+    0 0 0 1px oklch(0% 0 0 / 0.4),
+    0 0 calc(var(--r) * 1.4) oklch(0% 0 0 / 0.3);
+  color: var(--ink);
+}
+.track {
+  position: absolute;
+  inset: calc(var(--r) * 0.9);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      from -0.7deg,
+      var(--ink) 0 1.4deg,
+      transparent 1.4deg 30deg
+    ),
+    repeating-conic-gradient(
+      from -0.25deg,
+      oklch(24% 0.02 265 / 0.6) 0 0.5deg,
+      transparent 0.5deg 6deg
+    );
+  mask: radial-gradient(closest-side, transparent 86%, black 86.5%);
+}
+.brand,
+.place,
+.window,
+.shifted {
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+}
+.brand {
+  position: absolute;
+  inset: 19% 0 auto;
+  text-align: center;
+  font-size: calc(var(--r) * 2.3);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.face .place {
+  position: absolute;
+  inset: 28% 0 auto;
+  text-align: center;
+  color: var(--red);
+  font-size: calc(var(--r) * 1.75);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.window {
+  position: absolute;
+  inset: auto 0 15%;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: 0 0.55em;
+  border-radius: 2px;
+  background: white;
+  box-shadow: inset 0 0 0 1px oklch(24% 0.02 265 / 0.4);
+  font-size: calc(var(--r) * 1.85);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.shifted {
+  position: absolute;
+  inset: auto 0 25%;
+  text-align: center;
+  color: var(--red);
+  font-size: calc(var(--r) * 1.7);
+  font-weight: 600;
+  visibility: hidden;
+}
+.sub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: calc(var(--r) * 12);
+  aspect-ratio: 1;
+  margin: calc(var(--r) * -6);
+  border-radius: 50%;
+  background: oklch(95% 0.015 85);
+  box-shadow:
+    inset 0 0 0 1px oklch(24% 0.02 265 / 0.45),
+    inset 0 calc(var(--r) * 0.2) calc(var(--r) * 0.5) oklch(0% 0 0 / 0.14);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--r) * 0.5);
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from -0.8deg,
+      var(--ink) 0 1.6deg,
+      transparent 1.6deg var(--step)
+    );
+    mask: radial-gradient(closest-side, transparent 80%, black 81%);
+  }
+  i {
+    position: absolute;
+    inset: auto auto 50% 50%;
+    inline-size: calc(var(--r) * 0.36);
+    block-size: calc(var(--r) * 4.6);
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    border-radius: 99px;
+    background: var(--red);
+    rotate: var(--a);
+    transition: rotate 0.4s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: calc(var(--r) * 1);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--red);
+  }
+}
+.m:when(--run) .sub i {
+  transition: none;
+}
+.mins {
+  --step: 36deg;
+  translate: calc(var(--r) * -14.5) 0;
+  --a: calc(var(--el) / 60000 * 36deg);
+}
+.secs {
+  --step: 30deg;
+  translate: calc(var(--r) * 14.5) 0;
+  --a: calc(var(--el) / 1000 * 6deg);
+}
+
+/* The hands: --hm never wraps, so a change of city swings them the short way round the day. */
+.hands,
+.hands i {
+  position: absolute;
+  pointer-events: none;
+}
+.hands {
+  inset: 50% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+  filter: drop-shadow(
+    calc(var(--r) * 0.2) calc(var(--r) * 0.35) calc(var(--r) * 0.25)
+      oklch(0% 0 0 / 0.4)
+  );
+}
+.hour,
+.minute {
+  bottom: 0;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(90deg, oklch(48% 0.13 262) 50%, var(--steel) 50%);
+  transition: var(--swing);
+}
+.hour {
+  inline-size: calc(var(--r) * 2.8);
+  block-size: calc(var(--r) * 15.5);
+  rotate: calc(var(--hm) * 0.5deg);
+  clip-path: polygon(50% 0, 100% 26%, 62% 100%, 38% 100%, 0 26%);
+}
+.minute {
+  inline-size: calc(var(--r) * 2.1);
+  block-size: calc(var(--r) * 25);
+  rotate: calc(var(--hm) * 6deg);
+  clip-path: polygon(50% 0, 100% 20%, 62% 100%, 38% 100%, 0 20%);
+}
+/* Eight beats a second, like a 28,800 vph movement. It owns its own live(), so only this element restyles at that rate. */
+.second {
+  --beat: live(time(), 125ms);
+  bottom: calc(var(--r) * -7);
+  inline-size: calc(var(--r) * 0.34);
+  block-size: calc(var(--r) * 35);
+  translate: -50% 0;
+  transform-origin: 50% calc(100% - var(--r) * 7);
+  rotate: calc(
+    mod(var(--t0), 60000) / 1000 * 6deg + (var(--beat, var(--t0)) - var(--t0)) /
+      1000 * 6deg
+  );
+  background: var(--red);
+}
+.second::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 50%;
+  inline-size: calc(var(--r) * 0.9);
+  block-size: calc(var(--r) * 5);
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--red);
+}
+.cap {
+  inset: 0 auto auto 0;
+  inline-size: calc(var(--r) * 2.2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    oklch(70% 0.15 32),
+    var(--red) 60%
+  );
+}
+.glass {
+  position: absolute;
+  inset: calc(var(--r) * 3);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 290deg,
+    transparent,
+    oklch(100% 0 0 / 0.1) 7%,
+    transparent 15% 50%,
+    oklch(100% 0 0 / 0.05) 57%,
+    transparent 65%
+  );
+  pointer-events: none;
+}
+.note {
+  position: absolute;
+  inset: auto auto 22px 50%;
+  translate: -50% 12px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+  pointer-events: none;
+  .place {
+    font-weight: 600;
+  }
+}
+.m:when(--note) .note {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* ---- The sheet ---- */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: 26px 28px 0;
+  border-inline-start: 1px solid var(--line);
+}
+.now {
+  padding-block-end: 16px;
+}
+h1,
+.label,
+.plan label {
+  font:
+    600 15px/1.2 "Barlow Condensed",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+h1 {
+  color: var(--red);
+}
+.big {
+  font:
+    500 62px/1.05 Barlow,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+.long {
+  color: var(--soft);
+}
+
+.plan,
+.timing {
+  padding-block: 13px;
+  border-block-start: 1px solid var(--line);
+}
+.plan {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+.by::before {
+  content: "now";
+  color: var(--soft);
+}
+.by {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.m:when(--shift != 0) .by::before {
+  --s: clamp(0, var(--shift) * 9999, 1);
+  --ab: max(var(--shift), -1 * var(--shift));
+  counter-reset: s var(--s) h round(down, var(--ab) / 60) mn mod(var(--ab), 60);
+  content: counter(s, sign) counter(h) " h " counter(mn) " min";
+  color: var(--red);
+}
+.back {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  font-size: 14px;
+  visibility: hidden;
+}
+.m:when(--shift != 0) .back {
+  visibility: visible;
+}
+.slide {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  margin: 8px 0 0;
+  accent-color: var(--ink);
+  cursor: ew-resize;
+}
+.scale {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  font-size: 13px;
+}
+.m:when(--shift != 0) .shifted {
+  visibility: visible;
+}
+.m:when(--shift != 0) .shifted::before {
+  --s: clamp(0, var(--shift) * 9999, 1);
+  --ab: max(var(--shift), -1 * var(--shift));
+  counter-reset: s var(--s) h round(down, var(--ab) / 60) mn mod(var(--ab), 60);
+  content: counter(s, sign) counter(h) " h " counter(mn) " min";
+}
+
+.timing {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.read {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 20px;
+}
+.read::before {
+  counter-reset: mi round(down, var(--el) / 60000) se
+    round(down, mod(var(--el), 60000) / 1000) te
+    round(down, mod(var(--el), 1000) / 100);
+  content: counter(mi, decimal-leading-zero) ":"
+    counter(se, decimal-leading-zero) "." counter(te);
+}
+.go {
+  min-inline-size: 58px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  font-size: 14px;
+  &:hover {
+    border-color: var(--ink);
+  }
+}
+.on {
+  display: none;
+}
+.m:when(--run) .on {
+  display: inline;
+}
+.m:when(--run) .off {
+  display: none;
+}
+
+.find {
+  position: relative;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.q {
+  inline-size: 100%;
+  padding: 9px 34px 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: oklch(96% 0.012 85);
+  color: var(--ink);
+  font: inherit;
+}
+.clear {
+  position: absolute;
+  inset: 12px 0 auto auto;
+  inline-size: 38px;
+  block-size: 40px;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  color: var(--soft);
+  visibility: hidden;
+}
+
+.list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin-block-start: 8px;
+  padding: 0 0 64px; /* the last rows clear the corner labels */
+  list-style: none;
+  scrollbar-width: thin;
+}
+.row {
+  --gs: clamp(0, (var(--g) + 0.5) * 9999, 1);
+  --g: calc(mod(var(--oa) - var(--ho) + 720, 1440) - 720);
+  --ga: max(var(--g), -1 * var(--g));
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto 62px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-block-end: 1px solid var(--line);
+  cursor: pointer;
+  &:hover {
+    background: oklch(24% 0.02 265 / 0.05);
+  }
+}
+.row:when(--tz == --zone) {
+  box-shadow: inset 3px 0 var(--red);
+  background: oklch(56% 0.19 32 / 0.08);
+}
+.who {
+  display: grid;
+  min-inline-size: 0;
+  b {
+    font-weight: 500;
+  }
+}
+.date {
+  justify-self: start;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.25;
+}
+/* format() gives the month part alone, and in Japanese the 月 is a separate literal. */
+.date:lang(ja)::after {
+  content: "月";
+}
+.gap {
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gap::before {
+  counter-reset: s var(--gs) gh round(down, var(--ga) / 60) gq
+    round(down, mod(var(--ga), 60) / 15);
+  content: counter(s, sign) counter(gh) counter(gq, quarter);
+}
+.row:when(--tz == --zone) .gap {
+  visibility: hidden;
+}
+.time {
+  text-align: end;
+  font:
+    500 21px/1 Barlow,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+/* Night or day where that city is: "H" from format() is a string, and a numeric string compares as a number. */
+.sky {
+  inline-size: 11px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--steel);
+}
+.row:when(--hour >= 6 and --hour < 18) .sky {
+  background: oklch(78% 0.14 75);
+  box-shadow: 0 0 0 2px oklch(78% 0.14 75 / 0.3);
+}
+
+/* ---- Phones ---- */
+@media (max-width: 860px) {
+  .m {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+  }
+  .stand {
+    --d: min(100vw - 76px, 64dvh);
+    block-size: calc(var(--d) + 90px);
+  }
+  .sheet {
+    padding: 18px 16px 0;
+    border: 0;
+  }
+  .list {
+    overflow: visible;
+  }
+  .big {
+    font-size: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disc,
+  .hour,
+  .minute,
+  .spoke,
+  .pointer,
+  .sub i,
+  .note,
+  .push {
+    transition: none;
+  }
+}
+
+.colophon,
+.labels {
+  --card-heading: oklch(24% 0 0);
+  --card-lead: oklch(27% 0 0);
+  --card-text: oklch(42% 0 0);
+  --card-faint: oklch(58% 0 0);
+  --card-code: oklch(22% 0 0);
+  --card-link: oklch(15% 0 0);
+  --card-bg: oklch(100% 0 0 / 0.78);
+  --card-border: oklch(0% 0 0 / 0.1);
+  --card-line: oklch(0% 0 0 / 0.07);
+  --card-chip: oklch(0% 0 0 / 0.05);
+  --card-chip-hover: oklch(0% 0 0 / 0.1);
+  --card-shadow: oklch(30% 0.02 60 / 0.3);
+  --card-focus: oklch(40% 0 0);
+  --pill-bg: white;
+  --pill-ink: oklch(42% 0 0);
+  --pill-strong: oklch(15% 0 0);
+  --pill-border: oklch(0% 0 0 / 0.12);
+  --pill-hover: oklch(96% 0 0);
+  --site-bg: oklch(20% 0 0);
+  --site-ink: white;
+  --site-hover: oklch(32% 0 0);
+  --pill-shadow: oklch(30% 0.02 60 / 0.2);
+}
+/* The explanation: a card set apart from the piece. A lead sentence, then numbered points; the functions are chips
+     that link to their reference pages, so it reads as notes about the page, not part of it. */
+.colophon {
+  inline-size: min(100%, 680px);
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+  color: var(--card-text);
+}
+.colophon-head {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  h2 {
+    font:
+      650 15px/1.3 system-ui,
+      sans-serif;
+    letter-spacing: -0.01em;
+    color: var(--card-heading);
+  }
+  .down {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    color: var(--card-faint);
+    animation: nudge 2.2s ease-in-out infinite;
+    &:hover {
+      color: var(--card-link);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--card-focus);
+    }
+    svg {
+      inline-size: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+}
+@keyframes nudge {
+  50% {
+    translate: 0 5px;
+  }
+}
+#how-text {
+  scroll-margin-block-start: 8vmin;
+  padding: 26px 30px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 24px 60px -30px var(--card-shadow);
+  > p {
+    margin-block-end: 18px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--card-lead);
+    text-wrap: pretty;
+    > a {
+      color: var(--card-link);
+      text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+      text-underline-offset: 3px;
+      &:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: point;
+    border-block-start: 1px solid var(--card-line);
+  }
+  li {
+    counter-increment: point;
+    position: relative;
+    padding: 13px 0 13px 2.6em;
+    text-wrap: pretty;
+  }
+  li + li {
+    border-block-start: 1px solid var(--card-line);
+  }
+  li::before {
+    content: counter(point, decimal-leading-zero);
+    position: absolute;
+    inset-inline-start: 0;
+    font:
+      500 12px/2 ui-monospace,
+      "SF Mono",
+      Menlo,
+      monospace;
+    color: var(--card-faint);
+  }
+  code {
+    font:
+      500 0.88em ui-monospace,
+      "SF Mono",
+      Menlo,
+      monospace;
+    color: var(--card-code);
+    white-space: nowrap;
+  }
+  a:has(> code) {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--card-chip);
+    box-shadow: inset 0 0 0 1px var(--card-border);
+    text-decoration: none;
+    transition: background 150ms;
+    &:hover {
+      background: var(--card-chip-hover);
+    }
+  }
+  a:focus-visible {
+    outline: 2px solid var(--card-focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+/* The labels in the corners, as on Hive's pen: Reactive CSS on the right, the X profile on the left. */
+.labels {
+  position: fixed;
+  inset: auto 14px 14px auto;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  font:
+    600 12px/1 system-ui,
+    sans-serif;
+}
+.labels > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow: 0 4px 14px var(--pill-shadow);
+}
+.label-made {
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  border: 1px solid var(--pill-border);
+  b {
+    color: var(--pill-strong);
+  }
+}
+:is(.label-link, .label-x) {
+  &:focus-visible {
+    outline: 2px solid var(--card-focus);
+    outline-offset: 2px;
+  }
+}
+.label-link {
+  background: var(--site-bg);
+  color: var(--site-ink);
+  &:hover {
+    background: var(--site-hover);
+  }
+}
+.labels.left {
+  inset: auto auto 14px 14px;
+}
+.label-x {
+  background: var(--pill-bg);
+  color: var(--pill-strong);
+  border: 1px solid var(--pill-border);
+  &:hover {
+    background: var(--pill-hover);
+  }
+}
+/* Phones: the labels end the page instead of floating over the piece. */
+@media (width < 700px) {
+  .labels {
+    position: static;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding-block-end: 3vmin;
+  }
+  .labels.left {
+    padding-block-end: 6vmin;
+  }
+}
+/* Pages taller than a screen: the card follows the content. */
+.colophon {
+  margin: 6vmin auto 0;
+  padding: 0 16px calc(8vmin + 52px);
+}
+.colophon-head {
+  margin-block-end: 16px;
+}
+@media (width < 700px) {
+  .colophon {
+    padding-block-end: 6vmin;
+  }
+}
+
+/* The pens' background: CSS punctuation, scattered and faint. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--pattern-ink, oklch(30% 0.03 60 / 0.06));
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22200%22%3E%3Cg%20transform%3D%22translate%2822%2026%29%20rotate%28-8%29%20scale%281%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3-10C0-10-.6-8.6-.6-6.4V-2.4C-.6-1.1-1.4-.2-3%200-1.4.2-.6%201.1-.6%202.4V6.4C-.6%208.6%200%2010%203%2010%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2840%2026%29%20rotate%28-8%29%20scale%281%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-3-10C0-10%20.6-8.6%20.6-6.4V-2.4C.6-1.1%201.4-.2%203%200%201.4.2.6%201.1.6%202.4V6.4C.6%208.6%200%2010-3%2010%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28104%2042%29%20rotate%2810%29%20scale%281%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-5%22%20r%3D%221.5%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3Cpath%20d%3D%22M.4%203.2C1%204.6.6%206.8-1.4%208.4%22/%3E%3Ccircle%20cx%3D%22.2%22%20cy%3D%223.4%22%20r%3D%221.5%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28168%2022%29%20rotate%286%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-2.5-8-4.5%208M3.5-8%201.5%208M-7-3H7M-8%203H6%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28214%2070%29%20rotate%280%29%20scale%280.8%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M0-7V7M-6-3.5%206%203.5M-6%203.5%206-3.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2866%2092%29%20rotate%28-12%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-5-9C-9-4-9%204-5%209M5-9C9-4%209%204%205%209%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28136%20104%29%20rotate%280%29%20scale%281%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%22-4.5%22%20r%3D%221.5%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3Ccircle%20cx%3D%220%22%20cy%3D%224.5%22%20r%3D%221.5%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28196%20140%29%20rotate%28-6%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-4-6%204%200-4%206%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2824%20150%29%20rotate%288%29%20scale%280.85%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6-8-6%208%22/%3E%3Ccircle%20cx%3D%22-4.5%22%20cy%3D%22-5.5%22%20r%3D%222.4%22/%3E%3Ccircle%20cx%3D%224.5%22%20cy%3D%225.5%22%20r%3D%222.4%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28104%20168%29%20rotate%284%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-4-9H-7V9H-4M4-9H7V9H4%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28166%20186%29%20rotate%280%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4-9-4%209%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28226%20192%29%20rotate%280%29%20scale%281%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%221.7%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28150%2060%29%20rotate%280%29%20scale%280.9%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%221.7%22%20fill%3D%22black%22%20stroke%3D%22none%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2854%20196%29%20rotate%2814%29%20scale%280.6%29%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M0-7V7M-6-3.5%206%203.5M-6%203.5%206-3.5%22/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 240px 200px repeat;
+}

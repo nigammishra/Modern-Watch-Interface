@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian · Reactive CSS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@reactivecss/core@0.10.0/dist/reactive-css.min.js" defer></script>
+</head>
+<body>
+  <main class="m">
+    <section class="stand" aria-label="World time watch">
+      <div class="strap"></div>
+      <div class="case">
+        <div class="arm a1"><button class="push start" type="button" aria-label="Start or stop the stopwatch"></button></div>
+        <div class="arm a2"><button class="push reset" type="button" aria-label="Reset the stopwatch"></button></div>
+        <button class="crown" type="button" aria-label="Crown: drag up or down, or press the arrow keys, to set another time"></button>
+        <div class="lug"></div>
+        <div class="bezel"></div>
+
+        <div class="cities">
+          <div class="c spoke" data-name="Auckland" data-tz="Pacific/Auckland" data-find="auckland new zealand"><span class="nm">Auckland</span></div>
+          <div class="c spoke" data-name="Sydney" data-tz="Australia/Sydney" data-find="sydney australia"><span class="nm">Sydney</span></div>
+          <div class="c spoke" data-name="Tokyo" data-tz="Asia/Tokyo" data-find="tokyo japan"><span class="nm">Tokyo</span></div>
+          <div class="c spoke" data-name="Hong Kong" data-tz="Asia/Hong_Kong" data-find="hong kong china"><span class="nm">Hong Kong</span></div>
+          <div class="c spoke" data-name="Bangkok" data-tz="Asia/Bangkok" data-find="bangkok thailand"><span class="nm">Bangkok</span></div>
+          <div class="c spoke" data-name="Dhaka" data-tz="Asia/Dhaka" data-find="dhaka bangladesh"><span class="nm">Dhaka</span></div>
+
+          <!-- INDIA STANDARD TIME -->
+          <div class="c spoke" data-name="India" data-tz="Asia/Kolkata" data-find="india delhi kolkata mumbai"><span class="nm">India</span></div>
+
+          <div class="c spoke" data-name="Karachi" data-tz="Asia/Karachi" data-find="karachi pakistan"><span class="nm">Karachi</span></div>
+          <div class="c spoke" data-name="Kabul" data-tz="Asia/Kabul" data-find="kabul afghanistan"><span class="nm">Kabul</span></div>
+          <div class="c spoke" data-name="Dubai" data-tz="Asia/Dubai" data-find="dubai emirates uae"><span class="nm">Dubai</span></div>
+          <div class="c spoke" data-name="Tehran" data-tz="Asia/Tehran" data-find="tehran iran"><span class="nm">Tehran</span></div>
+          <div class="c spoke" data-name="Moscow" data-tz="Europe/Moscow" data-find="moscow russia"><span class="nm">Moscow</span></div>
+          <div class="c spoke" data-name="Paris" data-tz="Europe/Paris" data-find="paris france"><span class="nm">Paris</span></div>
+          <div class="c spoke" data-name="London" data-tz="Europe/London" data-find="london uk britain england"><span class="nm">London</span></div>
+          <div class="c spoke" data-name="Azores" data-tz="Atlantic/Azores" data-find="azores portugal"><span class="nm">Azores</span></div>
+          <div class="c spoke" data-name="São Paulo" data-tz="America/Sao_Paulo" data-find="são paulo sao paulo brazil"><span class="nm">São Paulo</span></div>
+          <div class="c spoke" data-name="St John’s" data-tz="America/St_Johns" data-find="st john’s st johns canada newfoundland"><span class="nm">St John’s</span></div>
+          <div class="c spoke" data-name="New York" data-tz="America/New_York" data-find="new york usa america"><span class="nm">New York</span></div>
+          <div class="c spoke" data-name="Chicago" data-tz="America/Chicago" data-find="chicago usa america"><span class="nm">Chicago</span></div>
+          <div class="c spoke" data-name="Denver" data-tz="America/Denver" data-find="denver usa america"><span class="nm">Denver</span></div>
+          <div class="c spoke" data-name="Los Angeles" data-tz="America/Los_Angeles" data-find="los angeles la usa america"><span class="nm">Los Angeles</span></div>
+          <div class="c spoke" data-name="Anchorage" data-tz="America/Anchorage" data-find="anchorage alaska usa america"><span class="nm">Anchorage</span></div>
+          <div class="c spoke" data-name="Honolulu" data-tz="Pacific/Honolulu" data-find="honolulu hawaii usa america"><span class="nm">Honolulu</span></div>
+          <i class="pointer"></i>
+        </div>
+
+        <div class="disc" aria-hidden="true">
+          <span class="h dark" style="--i:0">24</span>
+          <span class="h dark" style="--i:1">1</span>
+          <span class="h dark" style="--i:2">2</span>
+          <span class="h dark" style="--i:3">3</span>
+          <span class="h dark" style="--i:4">4</span>
+          <span class="h dark" style="--i:5">5</span>
+          <span class="h" style="--i:6">6</span>
+          <span class="h" style="--i:7">7</span>
+          <span class="h" style="--i:8">8</span>
+          <span class="h" style="--i:9">9</span>
+          <span class="h" style="--i:10">10</span>
+          <span class="h" style="--i:11">11</span>
+          <span class="h" style="--i:12">12</span>
+          <span class="h" style="--i:13">13</span>
+          <span class="h" style="--i:14">14</span>
+          <span class="h" style="--i:15">15</span>
+          <span class="h" style="--i:16">16</span>
+          <span class="h" style="--i:17">17</span>
+          <span class="h dark" style="--i:18">18</span>
+          <span class="h dark" style="--i:19">19</span>
+          <span class="h dark" style="--i:20">20</span>
+          <span class="h dark" style="--i:21">21</span>
+          <span class="h dark" style="--i:22">22</span>
+          <span class="h dark" style="--i:23">23</span>
+        </div>
+
+        <div class="face" aria-hidden="true">
+          <i class="track"></i>
+          <span class="brand">Meridian</span>
+          <span class="place"></span>
+          <div class="sub mins"><i></i></div>
+          <div class="sub secs"><i></i></div>
+          <span class="window"></span>
+          <span class="shifted"></span>
+        </div>
+
+        <div class="hands" aria-hidden="true">
+          <i class="hour"></i><i class="minute"></i><i class="second"></i><i class="cap"></i>
+        </div>
+        <i class="glass"></i>
+      </div>
+      <p class="note" role="status">Home is now <b class="place"></b></p>
+    </section>
+
+    <section class="sheet">
+      <header class="now">
+        <h1 class="place"></h1>
+        <p class="big"></p>
+        <p class="long"></p>
+      </header>
+
+      <div class="plan">
+        <label for="shift">Another time</label>
+        <output class="by" for="shift"></output>
+        <button class="back" type="button">Back to now</button>
+        <input id="shift" class="slide" type="range" min="-720" max="720" step="5" value="0">
+        <p class="scale"><span>−12 h</span><span>now</span><span>+12 h</span></p>
+      </div>
+
+      <div class="timing">
+        <span class="label">Stopwatch</span>
+        <span class="read"></span>
+        <button class="start go" type="button"><span class="off">Start</span><span class="on">Stop</span></button>
+        <button class="reset go" type="button">Reset</button>
+      </div>
+
+      <div class="find">
+        <input class="q" type="text" placeholder="Find a city or country" aria-label="Find a city or country" autocomplete="off">
+        <button class="clear" type="button" aria-label="Clear the search">×</button>
+      </div>
+
+      <ul class="list" role="radiogroup" aria-label="Choose the home city">
+
+         <!-- INDIA STANDARD TIME -->
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="India" data-tz="Asia/Kolkata" data-find="india delhi kolkata mumbai">
+          <i class="sky"></i>
+          <span class="who"><b>India</b><span class="date" lang="hi" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+        
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Auckland" data-tz="Pacific/Auckland" data-find="auckland new zealand">
+          <i class="sky"></i>
+          <span class="who"><b>Auckland</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Sydney" data-tz="Australia/Sydney" data-find="sydney australia">
+          <i class="sky"></i>
+          <span class="who"><b>Sydney</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Tokyo" data-tz="Asia/Tokyo" data-find="tokyo japan">
+          <i class="sky"></i>
+          <span class="who"><b>Tokyo</b><span class="date" lang="ja" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Hong Kong" data-tz="Asia/Hong_Kong" data-find="hong kong china">
+          <i class="sky"></i>
+          <span class="who"><b>Hong Kong</b><span class="date" lang="zh" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Bangkok" data-tz="Asia/Bangkok" data-find="bangkok thailand">
+          <i class="sky"></i>
+          <span class="who"><b>Bangkok</b><span class="date" lang="th" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Dhaka" data-tz="Asia/Dhaka" data-find="dhaka bangladesh">
+          <i class="sky"></i>
+          <span class="who"><b>Dhaka</b><span class="date" lang="bn" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+       
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Karachi" data-tz="Asia/Karachi" data-find="karachi pakistan">
+          <i class="sky"></i>
+          <span class="who"><b>Karachi</b><span class="date" lang="ur" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Kabul" data-tz="Asia/Kabul" data-find="kabul afghanistan">
+          <i class="sky"></i>
+          <span class="who"><b>Kabul</b><span class="date" lang="fa" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Dubai" data-tz="Asia/Dubai" data-find="dubai emirates uae">
+          <i class="sky"></i>
+          <span class="who"><b>Dubai</b><span class="date" lang="ar" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Tehran" data-tz="Asia/Tehran" data-find="tehran iran">
+          <i class="sky"></i>
+          <span class="who"><b>Tehran</b><span class="date" lang="fa" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Moscow" data-tz="Europe/Moscow" data-find="moscow russia">
+          <i class="sky"></i>
+          <span class="who"><b>Moscow</b><span class="date" lang="ru" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Paris" data-tz="Europe/Paris" data-find="paris france">
+          <i class="sky"></i>
+          <span class="who"><b>Paris</b><span class="date" lang="fr" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="London" data-tz="Europe/London" data-find="london uk britain england">
+          <i class="sky"></i>
+          <span class="who"><b>London</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Azores" data-tz="Atlantic/Azores" data-find="azores portugal">
+          <i class="sky"></i>
+          <span class="who"><b>Azores</b><span class="date" lang="pt" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="São Paulo" data-tz="America/Sao_Paulo" data-find="são paulo sao paulo brazil">
+          <i class="sky"></i>
+          <span class="who"><b>São Paulo</b><span class="date" lang="pt" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="St John’s" data-tz="America/St_Johns" data-find="st john’s st johns canada newfoundland">
+          <i class="sky"></i>
+          <span class="who"><b>St John’s</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="New York" data-tz="America/New_York" data-find="new york usa america">
+          <i class="sky"></i>
+          <span class="who"><b>New York</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Chicago" data-tz="America/Chicago" data-find="chicago usa america">
+          <i class="sky"></i>
+          <span class="who"><b>Chicago</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Denver" data-tz="America/Denver" data-find="denver usa america">
+          <i class="sky"></i>
+          <span class="who"><b>Denver</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Los Angeles" data-tz="America/Los_Angeles" data-find="los angeles la usa america">
+          <i class="sky"></i>
+          <span class="who"><b>Los Angeles</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Anchorage" data-tz="America/Anchorage" data-find="anchorage alaska usa america">
+          <i class="sky"></i>
+          <span class="who"><b>Anchorage</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+        <li class="c row" role="radio" tabindex="0" aria-checked="false" data-name="Honolulu" data-tz="Pacific/Honolulu" data-find="honolulu hawaii usa america">
+          <i class="sky"></i>
+          <span class="who"><b>Honolulu</b><span class="date" lang="en" dir="auto"></span></span>
+          <span class="gap"></span>
+          <span class="time"></span>
+        </li>
+
+      </ul>
+    </section>
+  </main>
+
+  <section class="colophon" aria-labelledby="how">
+    <div class="colophon-head">
+      <h2 id="how">How it is built</h2>
+      <a class="down" href="#how-text" aria-label="Read how it is built">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v15M6 13l6 6 6-6"/>
+        </svg>
+      </a>
+    </div>
+
+    <div id="how-text">
+      <p>
+        The watch is plain CSS: the hands, the 24-hour disc and the names on the ring are turned by registered numbers and <code>mod()</code>, the faces are conic gradients, and the signed offsets in the list are <code>@counter-style</code>.
+        <a href="https://Frontend Ace" target="_blank" rel="noopener">Reactive CSS</a> adds the interaction, with no application JavaScript:
+      </p>
+
+      <ul>
+        <li>One instant drives everything: <a href="https://Frontend Ace/docs/reference/live/" target="_blank" rel="noopener"><code>live(time(), 1s)</code></a> ticks once a second, and the shift from the crown or the slider is added to it.</li>
+
+        <li>Each city is one rule set shared by all 23, twice: on the ring and in the list. <a href="https://Frontend Ace/docs/reference/attr/" target="_blank" rel="noopener"><code>attr(data-tz)</code></a> gives its zone, <a href="https://Frontend Ace/docs/reference/timezone/" target="_blank" rel="noopener"><code>timezone()</code></a> its local time, and <a href="https://Frontend Ace/docs/reference/format/" target="_blank" rel="noopener"><code>format()</code></a> writes the time and the date, the date in the city's own language.</li>
+
+        <li>The offset is measured, not stored: local hours minus UTC hours, read from <a href="https://Frontend Ace/docs/reference/format/" target="_blank" rel="noopener"><code>format()</code></a> on <a href="https://Frontend Ace/docs/reference/on-rule/" target="_blank" rel="noopener"><code>:on(every(1s))</code></a>, so a change to summer time moves the name on the ring by itself.</li>
+
+        <li>Click a city (or press Enter or Space) and <a href="https://Frontend Ace/docs/reference/set/" target="_blank" rel="noopener"><code>set()</code></a> makes it home; <a href="https://Frontend Ace/docs/reference/persist/" target="_blank" rel="noopener"><code>persist()</code></a> keeps it after a reload, and <a href="https://Frontend Ace/docs/reference/on-rule/" target="_blank" rel="noopener"><code>:on(after(2.5s))</code></a> hides the note.</li>
+
+        <li>The crown is <a href="https://Frontend Ace/docs/reference/drag/" target="_blank" rel="noopener"><code>:on(drag)</code></a>, 5 minutes a step, and the arrow keys; the slider shares the same state with <a href="https://Frontend Ace/docs/reference/bind/" target="_blank" rel="noopener"><code>bind: --shift</code></a>.</li>
+
+        <li>The stopwatch is <a href="https://Frontend Ace/docs/reference/time/" target="_blank" rel="noopener"><code>time()</code></a> minus <a href="https://Frontend Ace/docs/reference/time/" target="_blank" rel="noopener"><code>time()</code></a>, so a hidden tab loses nothing. The search waits for a pause with <code>debounce()</code>, and <a href="https://Frontend Ace/docs/reference/includes/" target="_blank" rel="noopener"><code>includes()</code></a> filters the list and dims the ring.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="labels">
+    <span class="label-made">Built with <b>Reactive CSS</b></span>
+    <a class="label-link" href="https://nigammishra.github.io/Nigam_mishra/" target="_blank" rel="noopener">Frontend Ace ↗</a>
+  </div>
+
+  <div class="labels left">
+    <a class="label-x" href="https://nigammishra.github.io/Nigam_mishra/" target="_blank" rel="noopener"> Frontend Ace</a>
+  </div>
+</body>
+</html>
