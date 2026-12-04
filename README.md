@@ -1,4 +1,6 @@
-# 🌍 Meridian – Reactive World Time Watch
+<p align="center">
+# 🌍 Meridian – Connecting the World, One Time Zone at a Time. 
+</p>
 
 <p align="center">
   <strong>A beautifully designed interactive world clock watch powered by Reactive CSS.</strong>
