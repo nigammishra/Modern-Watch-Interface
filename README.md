@@ -1,6 +1,6 @@
-<p align="center">
-# 🌍 Meridian – Connecting the World, One Time Zone at a Time. 
-</p>
+<h1 align="center">
+ 🌍 Meridian – Connecting the World, One Time Zone at a Time. 
+</h1>
 
 <p align="center">
   <strong>A beautifully designed interactive world clock watch powered by Reactive CSS.</strong>
