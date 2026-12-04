@@ -144,7 +144,7 @@ Frontend Developer | Creative Web Designer
 
 - **GitHub:** [github.com/nigammishra](https://github.com/nigammishra)
 - **Portfolio:** [nigammishra.github.io/Nigam_mishra](https://nigammishra.github.io/Nigam_mishra/)
-- **LinkedIn:** [linkedin.com/in/nigam-mishra](https://www.linkedin.com/in/nigam-mishra)
+<!-- - **LinkedIn:** [linkedin.com/in/nigam-mishra](https://www.linkedin.com/in/nigam-mishra) -->
 
 ---
 
